@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sílaba T (Jogo) - Casa Bilíngue Kids</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Poppins:wght@400;500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Configurações Globais */
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f7ff; color: #333; scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+        .kids-font { font-family: 'Fredoka', sans-serif; }
+        
+        /* Cartões */
+        .card-word { 
+            background: white; 
+            border-radius: 24px; 
+            border: 3px solid #e0e7ff; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease; 
+            height: 100%; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden;
+        }
+        .card-word:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); border-color: #a78bfa; }
+        
+        /* Botões de Sílaba (Interativos para o Jogo) */
+        .syllable-game-btn { 
+            background: #f3f0ff; 
+            border: 2px solid #ddd6fe; 
+            color: #6d28d9; 
+            padding: 8px 16px; 
+            border-radius: 12px; 
+            font-weight: 700; 
+            font-size: 1.3rem; 
+            cursor: pointer; 
+            font-family: 'Fredoka', sans-serif;
+            transition: all 0.2s;
+            user-select: none;
+            min-width: 45px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .syllable-game-btn:hover { background: #e9d5ff; transform: scale(1.05); }
+        .syllable-game-btn:active { transform: scale(0.95); }
+
+        /* Estados do Jogo */
+        .syllable-correct {
+            background-color: #22c55e !important;
+            border-color: #16a34a !important;
+            color: white !important;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+            pointer-events: none;
+        }
+        
+        .syllable-wrong {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #b91c1c !important;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        /* Botão Imagem */
+        .emoji-container { position: relative; }
+        .emoji-btn { cursor: pointer; transition: transform 0.2s; -webkit-tap-highlight-color: transparent; }
+        .emoji-btn.completed { animation: pulse-green 1s infinite; }
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        /* Botões de Áudio */
+        .btn-audio { 
+            background: #e0f2fe; color: #0284c7; width: 32px; height: 32px; border-radius: 50%; 
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer; 
+            border: 1px solid #bae6fd; transition: background 0.2s; flex-shrink: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-audio:hover { background: #0ea5e9; color: white; }
+        
+        /* Tipografia */
+        .transcription { color: #ea580c; font-weight: 600; font-size: 0.85rem; }
+        .translation-text { color: #64748b; font-size: 0.8rem; font-weight: 500; display: block; margin-top: 2px; }
+        .simplified-pron { color: #7c3aed; font-size: 0.75rem; font-style: italic; opacity: 0.9; }
+
+        /* Navegação */
+        .header-sticky { position: sticky; top: 0; z-index: 50; background: rgba(240, 247, 255, 0.98); backdrop-filter: blur(12px); padding: 5px 0; border-bottom: 1px solid #e0e7ff; }
+        .nav-row { display: flex; justify-content: center; gap: 6px; padding: 4px; flex-wrap: wrap; }
+        .nav-dot { width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: white; font-weight: bold; font-family: 'Fredoka', sans-serif; text-decoration: none; transition: transform 0.2s; font-size: 1rem; }
+        .nav-dot:hover { transform: scale(1.15); }
+        .nav-label { width: 100%; text-align: center; font-size: 0.7rem; color: #64748b; font-weight: 600; margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Vocab Grid */
+        .vocab-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 768px) { .vocab-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1024px) { .vocab-grid { grid-template-columns: repeat(3, 1fr); } }
+        .vocab-item { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+        .vocab-content { flex: 1; display: flex; flex-direction: column; }
+        .vocab-en { font-family: 'Inter', sans-serif; font-weight: 700; color: #1e293b; font-size: 1rem; }
+        .vocab-pt { font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; font-weight: 600; margin-top: 2px; }
+        .vocab-ipa { font-family: 'Courier New', monospace; color: #f59e0b; font-size: 0.8rem; margin-top: 2px; }
+        
+        .btn-nav-main { transition: all 0.3s; box-shadow: 0 4px 0 rgba(0,0,0,0.1); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-nav-main:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="p-3 md:p-6 pb-20">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Navegação Topo -->
+        <div class="flex flex-col sm:flex-row justify-center gap-4 mb-8">
+            <a href="https://espaco-liberdade.github.io/CasaBilingueKids/" class="btn-nav-main bg-indigo-600 text-white font-bold py-3 px-8 rounded-full text-center w-full sm:w-auto"><span>🏠</span> Voltar ao Menu</a>
+            <a href="https://espaco-liberdade.github.io/silabasbilingue/" class="btn-nav-main bg-orange-500 text-white font-bold py-3 px-8 rounded-full text-center w-full sm:w-auto"><span>🔤</span> Menu Sílabas</a>
+        </div>
+
+        <header class="text-center mb-6">
+            <h1 class="kids-font text-4xl md:text-5xl text-purple-600 mb-2 drop-shadow-sm">CASA BILÍNGUE KIDS</h1>
+            <p class="text-orange-500 font-semibold italic text-sm md:text-base">O jeito mais natural de criar um pequeno bilíngue</p>
+            <div class="inline-block bg-yellow-400 px-6 py-2 rounded-full mt-4 shadow-md transform rotate-1">
+                <span class="kids-font text-xl text-white tracking-wide">Módulo: Letra T</span>
+            </div>
+        </header>
+
+        <div class="header-sticky mb-8 rounded-xl shadow-sm">
+            <div class="nav-label">Sílabas Simples</div>
+            <div class="nav-row">
+                <a href="#sec-ta" class="nav-dot bg-red-400">TA</a>
+                <a href="#sec-te" class="nav-dot bg-blue-400">TE</a>
+                <a href="#sec-ti" class="nav-dot bg-green-400">TI</a>
+                <a href="#sec-to" class="nav-dot bg-orange-400">TO</a>
+                <a href="#sec-tu" class="nav-dot bg-purple-400">TU</a>
+                <a href="#sec-tao" class="nav-dot bg-yellow-500 text-sm">TÃO</a>
+            </div>
+            
+            <div class="nav-label mt-2">Sílabas Complexas</div>
+            <div class="nav-row">
+                <a href="#sec-complex" class="nav-dot bg-slate-500 text-xs w-20">MISTO</a>
+            </div>
+
+            <div class="text-center mt-2">
+                <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-full border border-indigo-200">🎮 JOGO: Clique nas sílabas na ordem certa!</span>
+            </div>
+        </div>
+
+        <div id="content-area">
+            <!-- Conteúdo será injetado aqui via JS -->
+        </div>
+
+        <section class="mt-20 bg-white p-6 rounded-3xl border-4 border-gray-100 shadow-xl">
+            <div class="text-center mb-8">
+                <h2 class="kids-font text-3xl text-gray-700">📚 Vocabulário Completo</h2>
+                <p class="text-gray-400 text-sm">Toque no alto-falante para praticar</p>
+            </div>
+            <div id="vocab-container" class="vocab-grid"></div>
+        </section>
+
+        <div class="flex flex-col sm:flex-row justify-center gap-4 mt-12 mb-8">
+            <a href="https://espaco-liberdade.github.io/CasaBilingueKids/" class="btn-nav-main bg-indigo-600 text-white font-bold py-4 px-8 rounded-2xl text-center w-full sm:w-auto text-lg"><span>🏠</span> Voltar ao Menu Principal</a>
+        </div>
+        
+        <footer class="text-center text-gray-400 text-xs pb-4">
+            <p>&copy; 2024 Casa Bilíngue Kids - Desenvolvido por Fábio de Almeida</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- ÁUDIO GAME ENGINE ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+            if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+        }
+
+        function playSound(type) {
+            initAudio();
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'plim') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(1760, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.2);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0.001, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'success') {
+                [523.25, 659.25, 783.99].forEach((freq, i) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.value = freq;
+                    g.gain.setValueAtTime(0.2, now + (i * 0.1));
+                    g.gain.linearRampToValueAtTime(0.001, now + 0.8 + (i * 0.1));
+                    o.start(now + (i * 0.1));
+                    o.stop(now + 1.2);
+                });
+            }
+        }
+
+        // --- DADOS COMPLETOS (TA, TE, TI, TO, TU, TÃO, COMPLEX) ---
+        const data = {
+            ta: [
+                { pt: "TAR-TA-RU-GA", en: "Turtle", tr: "(TÛR-TÔL)", emoji: "🐢", s1: "Slow turtle.", t1: "Tartaruga lenta.", st1: "(/slôu tûr-tÔl/)", s2: "Green shell.", t2: "Casco verde.", st2: "(/grín shél/)" },
+                { pt: "TAM-BOR", en: "Drum", tr: "(DRÂM)", emoji: "🪘", s1: "Beat the drum.", t1: "Bata o tambor.", st1: "(/bít dâ drâm/)", s2: "Loud drum.", t2: "Tambor alto.", st2: "(/láud drâm/)" },
+                { pt: "TÁ-XI", en: "Taxi", tr: "(TÉK-SI)", emoji: "🚖", s1: "Yellow taxi.", t1: "Táxi amarelo.", st1: "(/ié-lôu ték-si/)", s2: "Call a taxi.", t2: "Chame um táxi.", st2: "(/kól ê ték-si/)" },
+                { pt: "TA-PE-TE", en: "Rug", tr: "(RÂG)", emoji: "🧶", s1: "Soft rug.", t1: "Tapete macio.", st1: "(/sóft râg/)", s2: "Clean rug.", t2: "Tapete limpo.", st2: "(/klín râg/)" },
+                { pt: "TÁ-BU-A", en: "Board", tr: "(BÓRD)", emoji: "🪵", s1: "Wood board.", t1: "Tábua de madeira.", st1: "(/uúd bórd/)", s2: "Cut on the board.", t2: "Corte na tábua.", st2: "(/kât on dâ bórd/)" },
+                { pt: "TA-MAN-CO", en: "Clog", tr: "(KLÓG)", emoji: "👞", s1: "Wooden clog.", t1: "Tamanco de madeira.", st1: "(/uú-dên klóg/)", s2: "Wear a clog.", t2: "Use um tamanco.", st2: "(/uêr ê klóg/)" },
+                { pt: "TA-ÇA", en: "Goblet", tr: "(GÓB-LÊT)", emoji: "🥂", s1: "Crystal goblet.", t1: "Taça de cristal.", st1: "(/krís-tâl gób-lêt/)", s2: "Full goblet.", t2: "Taça cheia.", st2: "(/fúl gób-lêt/)" },
+                { pt: "TA-LHER", en: "Cutlery", tr: "(KÂT-LÊ-RI)", emoji: "🍴", s1: "Set the cutlery.", t1: "Arrume o talher.", st1: "(/sét dâ kât-lê-ri/)", s2: "Silver cutlery.", t2: "Talher de prata.", st2: "(/síl-vêr kât-lê-ri/)" },
+                { pt: "TAN-GE-RI-NA", en: "Tangerine", tr: "(TÉN-DJÊ-RÍN)", emoji: "🍊", s1: "Sweet tangerine.", t1: "Tangerina doce.", st1: "(/suít tén-djê-rín/)", s2: "Peel the tangerine.", t2: "Descasque a tangerina.", st2: "(/píl dâ tén-djê-rín/)" },
+                { pt: "TA-TU", en: "Armadillo", tr: "(ÁR-MÂ-DÍ-LÔU)", emoji: "🦔", s1: "The armadillo digs.", t1: "O tatu cava.", st1: "(/dâ ár-mÂ-dí-lôu dígz/)", s2: "Small armadillo.", t2: "Tatu pequeno.", st2: "(/smól ár-mÂ-dí-lôu/)" },
+                { pt: "TA-CO", en: "Bat", tr: "(BÉT)", emoji: "🏏", s1: "Baseball bat.", t1: "Taco de beisebol.", st1: "(/bêis-ból bét/)", s2: "Hit with the bat.", t2: "Bata com o taco.", st2: "(/hít uíd dâ bét/)" },
+                { pt: "TAM-PA", en: "Lid", tr: "(LÍD)", emoji: "🥫", s1: "Close the lid.", t1: "Feche a tampa.", st1: "(/klôuz dâ líd/)", s2: "Jar lid.", t2: "Tampa do pote.", st2: "(/djár líd/)" }
+            ],
+            te: [
+                { pt: "TE-LE-FO-NE", en: "Telephone", tr: "(TÉ-LÊ-FÔUN)", emoji: "📞", s1: "Ring the telephone.", t1: "Toque o telefone.", st1: "(/ríng dâ té-lê-fôun/)", s2: "Answer the telephone.", t2: "Atenda o telefone.", st2: "(/én-sêr dâ té-lê-fôun/)" },
+                { pt: "TE-SOU-RA", en: "Scissors", tr: "(SÍ-ZÔRZ)", emoji: "✂️", s1: "Sharp scissors.", t1: "Tesoura afiada.", st1: "(/shárp sí-zôrz/)", s2: "Cut with scissors.", t2: "Corte com a tesoura.", st2: "(/kât uíd sí-zôrz/)" },
+                { pt: "TEI-A", en: "Web", tr: "(UÉB)", emoji: "🕸️", s1: "Spider web.", t1: "Teia de aranha.", st1: "(/spái-dêr uéb/)", s2: "Big web.", t2: "Teia grande.", st2: "(/bíg uéb/)" },
+                { pt: "TE-LE-VI-SÃO", en: "Television", tr: "(TÉ-LÊ-VÍ-ZHÂN)", emoji: "📺", s1: "Watch television.", t1: "Assistir televisão.", st1: "(/uótch té-lê-ví-zhân/)", s2: "Color television.", t2: "Televisão colorida.", st2: "(/kâ-lôr té-lê-ví-zhân/)" },
+                { pt: "TÊ-NIS", en: "Sneakers", tr: "(SNÍ-KÊRZ)", emoji: "👟", s1: "White sneakers.", t1: "Tênis branco.", st1: "(/uáit sní-kêrz/)", s2: "Run in sneakers.", t2: "Correr de tênis.", st2: "(/rân in sní-kêrz/)" },
+                { pt: "TER-RA", en: "Earth", tr: "(ÛRTH)", emoji: "🌎", s1: "Planet Earth.", t1: "Planeta Terra.", st1: "(/plé-nêt ûrth/)", s2: "Save the Earth.", t2: "Salve a Terra.", st2: "(/sêiv dâ ûrth/)" },
+                { pt: "TE-TO", en: "Ceiling", tr: "(SÍ-LING)", emoji: "🏠", s1: "High ceiling.", t1: "Teto alto.", st1: "(/hái sí-ling/)", s2: "White ceiling.", t2: "Teto branco.", st2: "(/uáit sí-ling/)" },
+                { pt: "TE-CLA-DO", en: "Keyboard", tr: "(KÍ-BÓRD)", emoji: "⌨️", s1: "Computer keyboard.", t1: "Teclado de computador.", st1: "(/kôm-piú-têr kí-bórd/)", s2: "Type on keyboard.", t2: "Digite no teclado.", st2: "(/táip on kí-bórd/)" },
+                { pt: "TER-NO", en: "Suit", tr: "(SÚT)", emoji: "👔", s1: "Black suit.", t1: "Terno preto.", st1: "(/blék sút/)", s2: "Wear a suit.", t2: "Use um terno.", st2: "(/uêr ê sút/)" },
+                { pt: "TEN-DA", en: "Tent", tr: "(TÉNT)", emoji: "⛺", s1: "Camping tent.", t1: "Tenda de acampamento.", st1: "(/kém-ping tént/)", s2: "Big tent.", t2: "Tenda grande.", st2: "(/bíg tént/)" },
+                { pt: "TER-MÔ-ME-TRO", en: "Thermometer", tr: "(THÊR-MÓ-MÊ-TÊR)", emoji: "🌡️", s1: "Check temperature.", t1: "Verifique a temperatura.", st1: "(/tchék têm-pê-râ-tchêr/)", s2: "Medical thermometer.", t2: "Termômetro médico.", st2: "(/mé-di-kâl thêr-mó-mê-têr/)" },
+                { pt: "TE-LHA", en: "Roof Tile", tr: "(RÚF TÁIL)", emoji: "🏠", s1: "Red tile.", t1: "Telha vermelha.", st1: "(/réd táil/)", s2: "Clay tile.", t2: "Telha de barro.", st2: "(/klêi táil/)" }
+            ],
+            ti: [
+                { pt: "TI-GRE", en: "Tiger", tr: "(TÁI-GÊR)", emoji: "🐯", s1: "Wild tiger.", t1: "Tigre selvagem.", st1: "(/uáild tái-gêr/)", s2: "Striped tiger.", t2: "Tigre listrado.", st2: "(/stráipt tái-gêr/)" },
+                { pt: "TI-JO-LO", en: "Brick", tr: "(BRÍK)", emoji: "🧱", s1: "Red brick.", t1: "Tijolo vermelho.", st1: "(/réd brík/)", s2: "Brick wall.", t2: "Parede de tijolos.", st2: "(/brík uól/)" },
+                { pt: "TIN-TA", en: "Paint", tr: "(PÊINT)", emoji: "🖌️", s1: "Blue paint.", t1: "Tinta azul.", st1: "(/blu pêint/)", s2: "Wet paint.", t2: "Tinta fresca.", st2: "(/uét pêint/)" },
+                { pt: "TI-ME", en: "Team", tr: "(TÍM)", emoji: "⚽", s1: "Soccer team.", t1: "Time de futebol.", st1: "(/só-kêr tím/)", s2: "Best team.", t2: "Melhor time.", st2: "(/bést tím/)" },
+                { pt: "TI-A-RA", en: "Tiara", tr: "(TI-Á-RÂ)", emoji: "👸", s1: "Princess tiara.", t1: "Tiara de princesa.", st1: "(/prín-sês ti-á-rÂ/)", s2: "Shiny tiara.", t2: "Tiara brilhante.", st2: "(/shái-ni ti-á-rÂ/)" },
+                { pt: "TI-O", en: "Uncle", tr: "(ÂN-KÔL)", emoji: "👨", s1: "My uncle.", t1: "Meu tio.", st1: "(/mai ân-kÔl/)", s2: "Funny uncle.", t2: "Tio engraçado.", st2: "(/fâ-ni ân-kÔl/)" },
+                { pt: "TI-GE-LA", en: "Bowl", tr: "(BÔUL)", emoji: "🥣", s1: "Soup bowl.", t1: "Tigela de sopa.", st1: "(/súp bôul/)", s2: "Cereal bowl.", t2: "Tigela de cereal.", st2: "(/sí-ri-âl bôul/)" },
+                { pt: "TÍ-QUE-TE", en: "Ticket", tr: "(TÍ-KÊT)", emoji: "🎫", s1: "Bus ticket.", t1: "Tíquete de ônibus.", st1: "(/bÂs tí-kêt/)", s2: "Valid ticket.", t2: "Tíquete válido.", st2: "(/vé-lid tí-kêt/)" },
+                { pt: "TI-RA", en: "Strip", tr: "(STRÍP)", emoji: "🎞️", s1: "Paper strip.", t1: "Tira de papel.", st1: "(/pêi-pêr stríp/)", s2: "Comic strip.", t2: "Tirinha cômica.", st2: "(/kó-mik stríp/)" },
+                { pt: "TÍ-MI-DO", en: "Shy", tr: "(SHÁI)", emoji: "😳", s1: "Shy boy.", t1: "Menino tímido.", st1: "(/shái bói/)", s2: "Don't be shy.", t2: "Não seja tímido.", st2: "(/dount bí shái/)" },
+                { pt: "TI-QUE-TA-QUE", en: "Tick-tock", tr: "(TÍK-TÓK)", emoji: "🕰️", s1: "Clock goes tick-tock.", t1: "O relógio faz tique-taque.", st1: "(/klók gôuz tík-tók/)", s2: "Loud tick-tock.", t2: "Tique-taque alto.", st2: "(/láud tík-tók/)" },
+                { pt: "TI-A", en: "Aunt", tr: "(ÉNT)", emoji: "👩", s1: "My aunt.", t1: "Minha tia.", st1: "(/mai ént/)", s2: "Nice aunt.", t2: "Tia legal.", st2: "(/náis ént/)" }
+            ],
+            to: [
+                { pt: "TO-MA-TE", en: "Tomato", tr: "(TÔ-MÊ-TÔU)", emoji: "🍅", s1: "Red tomato.", t1: "Tomate vermelho.", st1: "(/réd tô-mê-tôu/)", s2: "Tomato salad.", t2: "Salada de tomate.", st2: "(/tô-mê-tôu sé-lâd/)" },
+                { pt: "TOU-RO", en: "Bull", tr: "(BÚL)", emoji: "🐂", s1: "Strong bull.", t1: "Touro forte.", st1: "(/stróng búl/)", s2: "Angry bull.", t2: "Touro bravo.", st2: "(/én-gri búl/)" },
+                { pt: "TO-A-LHA", en: "Towel", tr: "(TÁU-ÊL)", emoji: "🧖‍♀️", s1: "Dry towel.", t1: "Toalha seca.", st1: "(/drái táu-êl/)", s2: "Bath towel.", t2: "Toalha de banho.", st2: "(/béth táu-êl/)" },
+                { pt: "TOR-RA-DA", en: "Toast", tr: "(TÔUST)", emoji: "🍞", s1: "Butter toast.", t1: "Torrada com manteiga.", st1: "(/bâ-têr tôust/)", s2: "Crunchy toast.", t2: "Torrada crocante.", st2: "(/krân-tchi tôust/)" },
+                { pt: "TOR-RE", en: "Tower", tr: "(TÁU-ÊR)", emoji: "🏰", s1: "Tall tower.", t1: "Torre alta.", st1: "(/tól táu-êr/)", s2: "Stone tower.", t2: "Torre de pedra.", st2: "(/stôun táu-êr/)" },
+                { pt: "TOR-TA", en: "Pie", tr: "(PÁI)", emoji: "🥧", s1: "Apple pie.", t1: "Torta de maçã.", st1: "(/é-pôl pái/)", s2: "Sweet pie.", t2: "Torta doce.", st2: "(/suít pái/)" },
+                { pt: "TOU-CA", en: "Beanie", tr: "(BÍ-NI)", emoji: "👒", s1: "Warm beanie.", t1: "Touca quente.", st1: "(/uórm bí-ni/)", s2: "Blue beanie.", t2: "Touca azul.", st2: "(/blu bí-ni/)" },
+                { pt: "TO-MA-DA", en: "Socket", tr: "(SÓ-KÊT)", emoji: "🔌", s1: "Electric socket.", t1: "Tomada elétrica.", st1: "(/i-lék-trik só-kêt/)", s2: "Plug in the socket.", t2: "Plugue na tomada.", st2: "(/plâg in dâ só-kêt/)" },
+                { pt: "TOR-NEI-RA", en: "Faucet", tr: "(FÓ-SÊT)", emoji: "🚰", s1: "Open the faucet.", t1: "Abra a torneira.", st1: "(/ôu-pên dâ fó-sêt/)", s2: "Leaky faucet.", t2: "Torneira pingando.", st2: "(/lí-ki fó-sêt/)" },
+                { pt: "TO-PO", en: "Top", tr: "(TÓP)", emoji: "🏔️", s1: "Top of the hill.", t1: "Topo da colina.", st1: "(/tóp ôv dâ híl/)", s2: "Reach the top.", t2: "Alcance o topo.", st2: "(/rítch dâ tóp/)" },
+                { pt: "TO-CA", en: "Burrow", tr: "(BÂ-RÔU)", emoji: "🐰", s1: "Rabbit burrow.", t1: "Toca de coelho.", st1: "(/ré-bit bâ-rôu/)", s2: "Deep burrow.", t2: "Toca funda.", st2: "(/díp bâ-rôu/)" },
+                { pt: "TO-CHA", en: "Torch", tr: "(TÓRTCH)", emoji: "🔥", s1: "Bright torch.", t1: "Tocha brilhante.", st1: "(/bráit tórtch/)", s2: "Fire torch.", t2: "Tocha de fogo.", st2: "(/fái-êr tórtch/)" }
+            ],
+            tu: [
+                { pt: "TU-CA-NO", en: "Toucan", tr: "(TU-KÉN)", emoji: "🦜", s1: "Colorful toucan.", t1: "Tucano colorido.", st1: "(/kâ-lôr-fûl tu-kén/)", s2: "Big beak.", t2: "Bico grande.", st2: "(/bíg bík/)" },
+                { pt: "TU-BA-RÃO", en: "Shark", tr: "(SHÁRK)", emoji: "🦈", s1: "Big shark.", t1: "Tubarão grande.", st1: "(/bíg shárk/)", s2: "Shark swims.", t2: "O tubarão nada.", st2: "(/shárk suímz/)" },
+                { pt: "TÚ-NEL", en: "Tunnel", tr: "(TÂ-NÊL)", emoji: "🚇", s1: "Dark tunnel.", t1: "Túnel escuro.", st1: "(/dárk tâ-nêl/)", s2: "Train in tunnel.", t2: "Trem no túnel.", st2: "(/trêin in tâ-nêl/)" },
+                { pt: "TU-LI-PA", en: "Tulip", tr: "(TÚ-LIP)", emoji: "🌷", s1: "Red tulip.", t1: "Tulipa vermelha.", st1: "(/réd tú-lip/)", s2: "Spring tulip.", t2: "Tulipa da primavera.", st2: "(/spríng tú-lip/)" },
+                { pt: "TU-BO", en: "Tube", tr: "(TÚB)", emoji: "🧪", s1: "Test tube.", t1: "Tubo de ensaio.", st1: "(/tést túb/)", s2: "Glass tube.", t2: "Tubo de vidro.", st2: "(/glés túb/)" },
+                { pt: "TUM-BA", en: "Tomb", tr: "(TÚM)", emoji: "⚰️", s1: "Ancient tomb.", t1: "Tumba antiga.", st1: "(/ên-shênt túm/)", s2: "Stone tomb.", t2: "Tumba de pedra.", st2: "(/stôun túm/)" },
+                { pt: "TU-RIS-TA", en: "Tourist", tr: "(TÚ-RIST)", emoji: "📸", s1: "Happy tourist.", t1: "Turista feliz.", st1: "(/hé-pi tú-rist/)", s2: "Tourist takes photo.", t2: "Turista tira foto.", st2: "(/tú-rist têiks fôu-tôu/)" },
+                { pt: "TÚ-NI-CA", en: "Tunic", tr: "(TÚ-NIK)", emoji: "🥋", s1: "Long tunic.", t1: "Túnica longa.", st1: "(/lóng tú-nik/)", s2: "White tunic.", t2: "Túnica branca.", st2: "(/uáit tú-nik/)" },
+                { pt: "TUR-BI-NA", en: "Turbine", tr: "(TÛR-BÁIN)", emoji: "✈️", s1: "Fast turbine.", t1: "Turbina rápida.", st1: "(/fést tûr-báin/)", s2: "Airplane turbine.", t2: "Turbina de avião.", st2: "(/ér-plêin tûr-báin/)" },
+                { pt: "TU-TU", en: "Tutu", tr: "(TU-TU)", emoji: "🩰", s1: "Pink tutu.", t1: "Tutu rosa.", st1: "(/pínk tu-tu/)", s2: "Ballerina tutu.", t2: "Tutu de bailarina.", st2: "(/bá-lê-rí-nâ tu-tu/)" },
+                { pt: "TU-BA", en: "Tuba", tr: "(TÚ-BÂ)", emoji: "🎺", s1: "Play the tuba.", t1: "Toque a tuba.", st1: "(/plêi dâ tú-bâ/)", s2: "Big tuba.", t2: "Tuba grande.", st2: "(/bíg tú-bâ/)" },
+                { pt: "TU-DO", en: "Everything", tr: "(ÉV-RI-THÍNG)", emoji: "🌎", s1: "I want everything.", t1: "Eu quero tudo.", st1: "(/ai uónt év-ri-thíng/)", s2: "Everything is good.", t2: "Tudo é bom.", st2: "(/év-ri-thíng iz gúd/)" }
+            ],
+            tao: [
+                { pt: "BO-TÃO", en: "Button", tr: "(BÂ-TÔN)", emoji: "🔘", s1: "Push the button.", t1: "Aperte o botão.", st1: "(/púsh dâ bÂ-tôn/)", s2: "Red button.", t2: "Botão vermelho.", st2: "(/réd bÂ-tôn/)" },
+                { pt: "POR-TÃO", en: "Gate", tr: "(GÊIT)", emoji: "🚪", s1: "Open the gate.", t1: "Abra o portão.", st1: "(/ôu-pên dâ gêit/)", s2: "Big gate.", t2: "Portão grande.", st2: "(/bíg gêit/)" },
+                { pt: "CAR-TÃO", en: "Card", tr: "(KÁRD)", emoji: "💳", s1: "Credit card.", t1: "Cartão de crédito.", st1: "(/kré-dît kárd/)", s2: "Birthday card.", t2: "Cartão de aniversário.", st2: "(/bûrth-dêi kárd/)" },
+                { pt: "CA-PI-TÃO", en: "Captain", tr: "(KÉP-TÂN)", emoji: "👮‍♂️", s1: "Ship captain.", t1: "Capitão do navio.", st1: "(/shíp kép-tân/)", s2: "Brave captain.", t2: "Capitão corajoso.", st2: "(/brêiv kép-tân/)" },
+                { pt: "LEI-TÃO", en: "Piglet", tr: "(PÍG-LÊT)", emoji: "🐷", s1: "Little piglet.", t1: "Leitãozinho.", st1: "(/lí-tôl píg-lêt/)", s2: "Cute piglet.", t2: "Leitão fofo.", st2: "(/kiút píg-lêt/)" },
+                { pt: "PI-MEN-TÃO", en: "Bell Pepper", tr: "(BÉL PÉ-PÊR)", emoji: "🫑", s1: "Green bell pepper.", t1: "Pimentão verde.", st1: "(/grín bél pé-pêr/)", s2: "Red bell pepper.", t2: "Pimentão vermelho.", st2: "(/réd bél pé-pêr/)" },
+                { pt: "TOS-TÃO", en: "Penny", tr: "(PÉ-NI)", emoji: "🪙", s1: "Save a penny.", t1: "Economize um tostão.", st1: "(/sêiv ê pé-ni/)", s2: "Lucky penny.", t2: "Tostão da sorte.", st2: "(/lâ-ki pé-ni/)" },
+                { pt: "SÓ-TÃO", en: "Attic", tr: "(É-TIK)", emoji: "🏠", s1: "Dusty attic.", t1: "Sótão empoeirado.", st1: "(/dâs-ti é-tik/)", s2: "Up in the attic.", t2: "Lá no sótão.", st2: "(/âp in dâ é-tik/)" },
+                { pt: "CAL-ÇÃO", en: "Shorts", tr: "(SHÓRTS)", emoji: "🩳", s1: "Summer shorts.", t1: "Calção de verão.", st1: "(/sâ-mêr shórts/)", s2: "Blue shorts.", t2: "Calção azul.", st2: "(/blu shórts/)" },
+                { pt: "RA-TÃO", en: "Big Mouse", tr: "(BÍG MÁUS)", emoji: "🐭", s1: "Scary big mouse.", t1: "Ratão assustador.", st1: "(/ské-ri bíg máus/)", s2: "The big mouse runs.", t2: "O ratão corre.", st2: "(/dâ bíg máus rânz/)" },
+                { pt: "GA-TÃO", en: "Big Cat", tr: "(BÍG KÉT)", emoji: "🐈", s1: "Fat big cat.", t1: "Gatão gordo.", st1: "(/fét bíg két/)", s2: "Sleepy big cat.", t2: "Gatão sonolento.", st2: "(/slí-pi bíg két/)" },
+                { pt: "PA-TÃO", en: "Big Duck", tr: "(BÍG DÂK)", emoji: "🦆", s1: "A big duck.", t1: "Um patão.", st1: "(/ê bíg dâk/)", s2: "Big duck quacks.", t2: "Patão grasna.", st2: "(/bíg dâk kuéks/)" }
+            ],
+            complex: [
+                { pt: "TRA-TOR", en: "Tractor", tr: "(TRÉK-TÔR)", emoji: "🚜", s1: "Farm tractor.", t1: "Trator de fazenda.", st1: "(/fárm trék-tôr/)", s2: "Drive tractor.", t2: "Dirigir trator.", st2: "(/dráiv trék-tôr/)" },
+                { pt: "TREM", en: "Train", tr: "(TRÊIN)", emoji: "🚋", s1: "Fast train.", t1: "Trem rápido.", st1: "(/fést trêin/)", s2: "Choo choo train.", t2: "Trem piuí.", st2: "(/tchu tchu trêin/)" },
+                { pt: "TRI-GO", en: "Wheat", tr: "(UÍT)", emoji: "🌾", s1: "Golden wheat.", t1: "Trigo dourado.", st1: "(/gôul-dên uít/)", s2: "Wheat flour.", t2: "Farinha de trigo.", st2: "(/uít fláu-êr/)" },
+                { pt: "TRO-FÉU", en: "Trophy", tr: "(TRÔU-FI)", emoji: "🏆", s1: "Gold trophy.", t1: "Troféu de ouro.", st1: "(/gôuld trôu-fi/)", s2: "Win a trophy.", t2: "Ganhar um troféu.", st2: "(/uín ê trôu-fi/)" },
+                { pt: "TRU-FA", en: "Truffle", tr: "(TRÂ-FÔL)", emoji: "🍫", s1: "Chocolate truffle.", t1: "Trufa de chocolate.", st1: "(/tchó-kô-lêt trâ-fôl/)", s2: "Sweet truffle.", t2: "Trufa doce.", st2: "(/suít trâ-fôl/)" },
+                { pt: "TAL-CO", en: "Powder", tr: "(PÁU-DÊR)", emoji: "🧂", s1: "Baby powder.", t1: "Talco de bebê.", st1: "(/bêi-bi páu-dêr/)", s2: "Soft powder.", t2: "Talco macio.", st2: "(/sóft páu-dêr/)" },
+                { pt: "PAS-TEL", en: "Pastry", tr: "(PÊIS-TRI)", emoji: "🥟", s1: "Cheese pastry.", t1: "Pastel de queijo.", st1: "(/tchíz pêis-tri/)", s2: "Hot pastry.", t2: "Pastel quente.", st2: "(/hót pêis-tri/)" },
+                { pt: "TÊX-TIL", en: "Textile", tr: "(TÉKS-TÁIL)", emoji: "🧶", s1: "Textile art.", t1: "Arte têxtil.", st1: "(/téks-táil árt/)", s2: "Textile factory.", t2: "Fábrica têxtil.", st2: "(/téks-táil fék-tô-ri/)" },
+                { pt: "TOL-DO", en: "Awning", tr: "(Ó-NING)", emoji: "⛺", s1: "Blue awning.", t1: "Toldo azul.", st1: "(/blu ó-ning/)", s2: "Shade from awning.", t2: "Sombra do toldo.", st2: "(/shêid frôm ó-ning/)" },
+                { pt: "ES-TRE-LA", en: "Star", tr: "(STÁR)", emoji: "🌟", s1: "Shining star.", t1: "Estrela brilhante.", st1: "(/shái-ning stár/)", s2: "Night star.", t2: "Estrela da noite.", st2: "(/náit stár/)" },
+                { pt: "TRO-NO", en: "Throne", tr: "(THRÔUN)", emoji: "👑", s1: "King's throne.", t1: "Trono do rei.", st1: "(/kíngz thrôun/)", s2: "Gold throne.", t2: "Trono de ouro.", st2: "(/gôuld thrôun/)" },
+                { pt: "TROM-BE-TA", en: "Trumpet", tr: "(TRÂM-PÊT)", emoji: "🎺", s1: "Loud trumpet.", t1: "Trombeta alta.", st1: "(/láud trâm-pêt/)", s2: "Play trumpet.", t2: "Tocar trombeta.", st2: "(/plêi trâm-pêt/)" }
+            ]
+        };
+
+        // --- RENDERIZAÇÃO ---
+        function shuffle(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        window.checkSyllable = function(btn, fullWord, correctSyllableText, cardId) {
+            const container = document.getElementById(`syllables-${cardId}`);
+            const currentIndex = parseInt(container.dataset.currentIndex);
+            const correctOrder = fullWord.split("-");
+
+            if (correctSyllableText === correctOrder[currentIndex]) {
+                playSound('plim');
+                btn.classList.add('syllable-correct');
+                container.dataset.currentIndex = currentIndex + 1;
+
+                if (currentIndex + 1 === correctOrder.length) {
+                    setTimeout(() => {
+                        playSound('success');
+                        const emojiBtn = document.getElementById(`emoji-${cardId}`);
+                        emojiBtn.classList.add('completed'); 
+                        speakSlowPT(fullWord);
+                    }, 500);
+                }
+            } else {
+                playSound('error');
+                btn.classList.add('syllable-wrong');
+                setTimeout(() => {
+                    btn.classList.remove('syllable-wrong');
+                }, 500);
+            }
+        };
+
+        function renderBlocks() {
+            const vocabContainer = document.getElementById('vocab-container');
+            let cardCounter = 0;
+
+            const sections = ['ta', 'te', 'ti', 'to', 'tu', 'tao', 'complex'];
+
+            const contentArea = document.getElementById('content-area');
+            const titles = {
+                'ta': 'Família do TA', 'te': 'Família do TE', 'ti': 'Família do TI', 'to': 'Família do TO', 'tu': 'Família do TU', 'tao': 'O Som do TÃO', 'complex': 'Sílabas Complexas'
+            };
+            const colors = {
+                'ta': 'red', 'te': 'blue', 'ti': 'green', 'to': 'orange', 'tu': 'purple', 'tao': 'yellow', 'complex': 'slate'
+            };
+
+            sections.forEach(section => {
+                if (!data[section]) return;
+                
+                const color = colors[section] || 'gray';
+                const sectionDiv = document.createElement('section');
+                sectionDiv.id = `sec-${section}`;
+                sectionDiv.className = "mb-16 scroll-mt-32";
+                sectionDiv.innerHTML = `
+                    <div class="flex items-center gap-3 mb-6 border-b-4 border-${color}-200 pb-2">
+                        <div class="w-10 h-10 bg-${color}-500 rounded-full flex items-center justify-center text-white font-bold shadow-md text-sm">${section.toUpperCase().replace('COMPLEX', 'MISTO')}</div>
+                        <h2 class="kids-font text-3xl text-${color}-600">${titles[section]}</h2>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-${section}"></div>
+                `;
+                contentArea.appendChild(sectionDiv);
+
+                const container = document.getElementById(`grid-${section}`);
+
+                data[section].forEach(item => {
+                    cardCounter++;
+                    const cardId = `card-${cardCounter}`;
+                    const syllablesCorrect = item.pt.split("-");
+                    const syllablesToRender = syllablesCorrect.length > 1 ? shuffle(syllablesCorrect) : syllablesCorrect;
+                    
+                    let sylButtons = syllablesToRender.map(s => 
+                        `<button onclick="checkSyllable(this, '${item.pt}', '${s}', '${cardId}')" class="syllable-game-btn">${s}</button>`
+                    ).join("");
+                    
+                    const card = `
+                        <div class="card-word">
+                            <div class="p-5 flex flex-col items-center gap-4 h-full">
+                                <div id="emoji-${cardId}" onclick="speakSlowPT('${item.pt}')" class="emoji-container emoji-btn w-24 h-24 bg-gradient-to-br from-indigo-50 to-white rounded-full flex items-center justify-center text-5xl shadow-inner border border-indigo-100" title="Toque para ouvir em Português">
+                                    ${item.emoji}
+                                </div>
+                                <div class="w-full text-center flex-1 flex flex-col">
+                                    <div id="syllables-${cardId}" data-current-index="0" class="flex gap-2 mb-4 justify-center flex-wrap">${sylButtons}</div>
+                                    <div class="bg-indigo-50 rounded-xl p-3 mb-4 border border-indigo-100">
+                                        <div class="flex items-center justify-center gap-3">
+                                            <span class="text-2xl font-bold text-indigo-700 uppercase tracking-wide font-sans">${item.en}</span>
+                                            <button onclick="speakEN('${item.en}')" class="btn-audio shadow-sm" aria-label="Ouvir em inglês">🔊</button>
+                                        </div>
+                                        <span class="transcription font-mono mt-1 block">${item.tr}</span>
+                                    </div>
+                                    <div class="bg-gray-50 p-4 rounded-xl border-l-4 border-indigo-300 text-left space-y-4 mt-auto shadow-sm">
+                                        <div class="relative group">
+                                            <div class="flex justify-between items-start gap-2">
+                                                <span class="text-[13px] font-bold text-gray-800 leading-tight">${item.s1}</span>
+                                                <button onclick="speakEN('${item.s1.replace(/'/g, "\\'")}')" class="btn-audio w-6 h-6 text-[10px]" aria-label="Ouvir frase 1">🔊</button>
+                                            </div>
+                                            <span class="translation-text">${item.t1}</span>
+                                            <span class="simplified-pron mt-1 block">${item.st1}</span>
+                                        </div>
+                                        <div class="relative group border-t border-gray-200 pt-3">
+                                            <div class="flex justify-between items-start gap-2">
+                                                <span class="text-[13px] font-bold text-gray-800 leading-tight">${item.s2}</span>
+                                                <button onclick="speakEN('${item.s2.replace(/'/g, "\\'")}')" class="btn-audio w-6 h-6 text-[10px]" aria-label="Ouvir frase 2">🔊</button>
+                                            </div>
+                                            <span class="translation-text">${item.t2}</span>
+                                            <span class="simplified-pron mt-1 block">${item.st2}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    
+                    container.innerHTML += card;
+
+                    // Adiciona ao vocabulário
+                    const vocabCard = `
+                        <div class="vocab-item">
+                            <div class="vocab-content">
+                                <span class="vocab-en">${item.en}</span>
+                                <span class="vocab-ipa">${item.tr}</span>
+                                <span class="vocab-pt">${item.pt.replace(/-/g, "")}</span>
+                            </div>
+                            <button onclick="speakEN('${item.en}')" class="btn-audio" aria-label="Ouvir ${item.en}">🔊</button>
+                        </div>
+                    `;
+                    vocabContainer.innerHTML += vocabCard;
+                });
+            });
+        }
+
+        // --- SISTEMA DE FALA ---
+        let voices = [];
+        function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        function speakSlowPT(textWithHyphens) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const cleanText = textWithHyphens.replace(/-/g, "").toLowerCase();
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 0.8; 
+                utterance.pitch = 1.0; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function speakEN(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                if (voices.length === 0) loadVoices();
+                
+                const targetVoice = 
+                    voices.find(v => v.lang === 'en-US' && v.name.includes('Samantha')) || 
+                    voices.find(v => v.lang === 'en-US' && v.name.includes('Ava')) ||      
+                    voices.find(v => v.lang === 'en-US' && v.name.includes('Google US English')) || 
+                    voices.find(v => v.lang === 'en-US' && (v.name.includes('Premium') || v.name.includes('Enhanced'))) ||
+                    voices.find(v => v.lang === 'en-US'); 
+
+                if (targetVoice) { 
+                    utterance.voice = targetVoice; 
+                    utterance.lang = targetVoice.lang; 
+                } else { 
+                    utterance.lang = 'en-US'; 
+                }
+                
+                utterance.rate = 0.85; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        window.onload = function() {
+            renderBlocks();
+            setTimeout(loadVoices, 500);
+            document.body.addEventListener('click', function() { initAudio(); }, { once: true });
+        };
+    </script>
+</body>
+</html>
